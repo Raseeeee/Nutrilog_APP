@@ -53,7 +53,7 @@ export default function ProfileScreen({ active, topSignal, profile, goals, cloud
         <InstallHint asRow />
         <button role="switch" aria-checked={consent} onClick={() => { setAiConsent(!consent); setConsent(!consent) }} className="row">
           <Icon name="camera" className="text-brand" />
-          <span className="flex-1">Analizar fotos con Google Gemini</span>
+          <span className="flex-1">Analizar fotos con IA</span>
           <span className={`w-[51px] h-[31px] rounded-full p-0.5 transition-colors ${consent ? 'bg-brand' : 'bg-line'}`}>
             <span className={`block w-[27px] h-[27px] rounded-full bg-white shadow transition-transform ${consent ? 'translate-x-5' : ''}`} />
           </span>

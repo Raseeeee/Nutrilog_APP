@@ -8,9 +8,9 @@ Diario de alimentación gratuito. Funciona sin cuenta; con cuenta, el diario se 
 |---|---|---|
 | Frontend | React + Vite + Tailwind CSS | Gratis |
 | Datos de alimentos | OpenFoodFacts (productos) y USDA FoodData Central (básicos) | Gratis |
-| Reconocimiento de imágenes | Google Gemini Flash | Gratis (15 rpm) |
+| Reconocimiento de imágenes | Gemma 4 en Cloudflare Workers AI | Gratis (10.000 neuronas/día, unas 700 fotos) |
 | Persistencia | LocalStorage + Supabase (con cuenta) | Gratis |
-| Hosting | Vercel Hobby (o Cloudflare Workers) | Gratis |
+| Hosting | Vercel (web) y Cloudflare Workers (fotos) | Gratis |
 
 ## Instalación local
 
@@ -19,38 +19,19 @@ npm install
 npm run dev
 ```
 
-## Obtener API key de Gemini (gratis)
+## Publicar
 
-1. Ve a https://aistudio.google.com/app/apikey
-2. Crea una API key.
-3. Guárdala solo en Vercel → Settings → Environment Variables como `GEMINI_API_KEY`.
-   Nunca con el prefijo `VITE_`: eso la publicaría en la web. La usa `api/analyze.js`.
-4. El plan gratuito incluye **15 peticiones/minuto** y **1M tokens/día** — más que suficiente para uso personal.
-
-## Deploy en Vercel (gratis)
+- **Web:** Vercel publica sola cada cambio que llega a `main`. Dirección: https://kiloplato.vercel.app
+- **Análisis de fotos:** es un Worker de Cloudflare (`worker/`). Después de cambiarlo hay que publicarlo:
 
 ```bash
-# Opción A: desde CLI
-npx vercel
-
-# Opción B: desde GitHub
-# 1. Sube el proyecto a un repo de GitHub
-# 2. Ve a vercel.com → New Project → importa el repo
-# 3. En "Environment Variables", añade GEMINI_API_KEY
-# 4. Haz clic en Deploy
+npx wrangler deploy
 ```
 
-Vercel detecta Vite automáticamente. No necesitas configuración adicional.
+No hay claves que guardar: el Worker usa la IA de la cuenta de Cloudflare. `vercel.json` le reenvía `/api/analyze`.
+Al agotar la cuota gratuita del día, el análisis se para hasta el siguiente; no se cobra nada.
 
-## Deploy en Cloudflare Workers
-
-`wrangler.jsonc` y `worker/index.js` ya están preparados. En Cloudflare → Workers & Pages → Create → importar el repo:
-
-- Build command: `npm run build`
-- Deploy command: `npx wrangler deploy`
-- Después, en Settings → Variables and Secrets, añade `GEMINI_API_KEY` como *Secret*.
-
-Por último, añade la dirección nueva en Supabase → Authentication → URL Configuration.
+Si cambia la dirección de la web, añádela en Supabase → Authentication → URL Configuration.
 
 ## Supabase
 
@@ -59,8 +40,7 @@ Las tablas y reglas de acceso están en `supabase/schema.sql`. La URL y la clave
 ## Estructura del proyecto
 
 ```
-api/analyze.js     ← análisis de fotos (servidor)
-worker/            ← la misma función para Cloudflare
+worker/            ← análisis de fotos (Cloudflare)
 public/            ← iconos, instalación, uso sin conexión y privacidad
 src/App.jsx        ← pestañas y navegación
 src/components/    ← pantallas (*Screen, *Tab) y paneles (*Sheet)

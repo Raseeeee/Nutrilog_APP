@@ -2,8 +2,8 @@ import { supabase } from './supabase'
 
 const MAX_SIDE = 1280
 
-/** Analiza una foto de comida. La clave de Gemini vive en el servidor (api/analyze.js). */
-export async function analyzeImageWithGemini(imageFile) {
+/** Analiza una foto de comida. El análisis se hace en el servidor (worker/analyze.js). */
+export async function analyzeFoodPhoto(imageFile) {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) throw new Error('Entra con tu cuenta para analizar fotos.')
   const image = await toSmallJpeg(imageFile)

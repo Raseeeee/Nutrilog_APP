@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { analyzeImageWithGemini } from '../services/gemini'
+import { analyzeFoodPhoto } from '../services/foodPhoto'
 import { getProductByBarcode } from '../services/openFoodFacts'
 import { hasAiConsent, setAiConsent } from '../services/consent'
 import { isStoreCode } from '../utils/barcode'
@@ -58,7 +58,7 @@ export default function ScanTab({ active, topSignal, meal, onAdd, cloud }) {
     const run = lastRun.current
     setPreview(URL.createObjectURL(file)); setLoading('Analizando tu plato…')
     try {
-      const data = await analyzeImageWithGemini(file)
+      const data = await analyzeFoodPhoto(file)
       if (run !== lastRun.current) return
       if (!data.detected) { setError('No se ve comida en la foto. Prueba con otra más cerca y con luz.'); return }
       setFound({
@@ -135,7 +135,7 @@ export default function ScanTab({ active, topSignal, meal, onAdd, cloud }) {
 
       {asking && (
         <Sheet title="¿Analizar tus fotos con IA?" onClose={() => setAsking(null)}>
-          <p className="text-[16px] mb-3">Para estimar las calorías, la foto se envía a <b>Google Gemini</b>, un servicio de inteligencia artificial de Google. No enviamos tu nombre ni tu correo, y Kiloplato no guarda la foto.</p>
+          <p className="text-[16px] mb-3">Para estimar las calorías, la foto se envía a la inteligencia artificial de <b>Cloudflare</b>. No enviamos tu nombre ni tu correo, y Kiloplato no guarda la foto.</p>
           <p className="text-[15px] text-muted mb-5">Procura que solo salga la comida. Puedes retirar el permiso en Perfil. <a href="/privacidad.html" target="_blank" rel="noreferrer" className="underline">Política de privacidad</a></p>
           <button onClick={() => { setAiConsent(true); setAsking(null); analyze(asking) }} className="btn-main mb-2">Permitir y analizar</button>
           <button onClick={() => setAsking(null)} className="btn-soft">Ahora no</button>

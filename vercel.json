@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/analyze", "destination": "https://kiloplato-fotos.kiloplato.workers.dev/api/analyze" }
+  ]
+}
