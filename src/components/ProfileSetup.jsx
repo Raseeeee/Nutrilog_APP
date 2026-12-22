@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import AccountPanel from './AccountPanel'
 import BackupPanel from './BackupPanel'
 
 const GOALS = [
@@ -9,7 +10,7 @@ const GOALS = [
   { id: 'recomp',     emoji: '🔄', label: 'Recomposición corporal', desc: 'Perder grasa y ganar músculo' },
 ]
 
-export default function ProfileSetup({ onSave, existing, log, onImport, onCancel }) {
+export default function ProfileSetup({ onSave, existing, log, onImport, onCancel, cloud }) {
   const [step, setStep]   = useState(0)
   const [data, setData]   = useState(existing || {
     name: '', age: '', weight: '', height: '', gender: 'male', goal: 'maintain',
@@ -132,6 +133,7 @@ export default function ProfileSetup({ onSave, existing, log, onImport, onCancel
           ))}
         </div>
         {steps[step]}
+        {step === 0 && <AccountPanel cloud={cloud} />}
         {step === 0 && <BackupPanel log={log} profile={existing} onImport={onImport} />}
       </div>
     </div>

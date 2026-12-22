@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNutriLog } from './hooks/useNutriLog'
 import { useProfile } from './hooks/useProfile'
 import { useSelectedDay } from './hooks/useSelectedDay'
+import { useCloud } from './hooks/useCloud'
 import DayPicker from './components/DayPicker'
 import MacroSummary from './components/MacroSummary'
 import TodayTab from './components/TodayTab'
@@ -21,8 +22,9 @@ export default function App() {
   const [activeTab, setActiveTab]           = useState('today')
   const [editingProfile, setEditingProfile] = useState(false)
   const { day, setDay, today, lateNight }   = useSelectedDay()
-  const { entries, totals, water, addFood, removeFood, addWater, importLog, log } = useNutriLog(day)
-  const { profile, goals, saveProfile }     = useProfile()
+  const { entries, totals, water, addFood, removeFood, addWater, importLog, log, getLog, replaceLog } = useNutriLog(day)
+  const { profile, goals, saveProfile, getProfile, replaceProfile } = useProfile()
+  const cloud = useCloud({ getLog, replaceLog, getProfile, replaceProfile })
 
   function handleImport(backup) {
     const added = importLog(backup.log)
@@ -33,7 +35,9 @@ export default function App() {
   if (!profile || editingProfile) {
     return (
       <ProfileSetup
+        key={profile ? 'edit' : 'new'}
         existing={profile}
+        cloud={cloud}
         log={log}
         onImport={handleImport}
         onCancel={() => setEditingProfile(false)}
@@ -91,7 +95,7 @@ export default function App() {
             </>
           )}
           {activeTab === 'search'   && <SearchTab   onAdd={handleAdd} />}
-          {activeTab === 'scan'     && <ScanTab     onAdd={handleAdd} />}
+          {activeTab === 'scan'     && <ScanTab     onAdd={handleAdd} cloud={cloud} />}
           {activeTab === 'calendar' && <CalendarTab log={log} goals={goals} />}
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { queue } from '../services/outbox'
 
 const STORAGE_KEY = 'nutrilog_profile_v1'
 
@@ -49,12 +50,19 @@ function loadProfile() {
 export function useProfile() {
   const [profile, setProfile] = useState(loadProfile)
 
-  function saveProfile(data) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+  // Guarda en este dispositivo sin subirlo (datos que vienen de la nube)
+  function replaceProfile(data) {
+    if (data) localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    else localStorage.removeItem(STORAGE_KEY)
     setProfile(data)
+  }
+
+  function saveProfile(data) {
+    replaceProfile(data)
+    queue({ p: data })
   }
 
   const goals = profile ? calcGoals(profile) : null
 
-  return { profile, goals, saveProfile }
+  return { profile, goals, saveProfile, replaceProfile, getProfile: loadProfile }
 }

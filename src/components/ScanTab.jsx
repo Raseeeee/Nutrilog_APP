@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { analyzeImageWithGemini } from '../services/gemini'
 import { getProductByBarcode } from '../services/openFoodFacts'
+import AccountPanel from './AccountPanel'
 import BarcodeScannerModal from './BarcodeScannerModal'
 
 const MEALS = ['Desayuno', 'Almuerzo', 'Cena', 'Snacks']
@@ -108,7 +109,7 @@ function ResultCard({ result, onAdd }) {
   )
 }
 
-export default function ScanTab({ onAdd }) {
+export default function ScanTab({ onAdd, cloud }) {
   const [preview, setPreview]       = useState(null)
   const [result, setResult]         = useState(null)
   const [loading, setLoading]       = useState(false)
@@ -190,6 +191,12 @@ export default function ScanTab({ onAdd }) {
       )}
 
       <div>
+        {!cloud.user && (
+          <div className="mb-5">
+            <AccountPanel cloud={cloud} note="Entra con tu correo para analizar fotos con IA. El código de barras funciona sin cuenta." />
+          </div>
+        )}
+
         {preview && (
           <div className="relative mb-3">
             <img src={preview} alt="Vista previa"
@@ -214,13 +221,13 @@ export default function ScanTab({ onAdd }) {
             )}
 
             <div className="grid grid-cols-3 gap-2 mb-2">
-              <button onClick={() => cameraRef.current?.click()}
-                className="flex flex-col items-center gap-1 bg-[#639922] text-white rounded-xl py-3 px-2 hover:bg-[#3B6D11] active:scale-95 transition-all">
+              <button disabled={!cloud.user} onClick={() => cameraRef.current?.click()}
+                className="flex flex-col items-center gap-1 disabled:opacity-40 bg-[#639922] text-white rounded-xl py-3 px-2 hover:bg-[#3B6D11] active:scale-95 transition-all">
                 <span className="text-xl">📷</span>
                 <span className="text-[11px] font-medium">Cámara</span>
               </button>
-              <button onClick={() => galleryRef.current?.click()}
-                className="flex flex-col items-center gap-1 bg-white border border-[#E0DED6] text-[#1C1C1A] rounded-xl py-3 px-2 hover:border-[#639922] hover:bg-[#EAF3DE] active:scale-95 transition-all">
+              <button disabled={!cloud.user} onClick={() => galleryRef.current?.click()}
+                className="flex flex-col items-center gap-1 disabled:opacity-40 bg-white border border-[#E0DED6] text-[#1C1C1A] rounded-xl py-3 px-2 hover:border-[#639922] hover:bg-[#EAF3DE] active:scale-95 transition-all">
                 <span className="text-xl">🖼️</span>
                 <span className="text-[11px] font-medium">Galería</span>
               </button>

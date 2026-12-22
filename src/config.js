@@ -1,0 +1,4 @@
+// Datos públicos del proyecto de Supabase: pueden ir en la web.
+// Lo que protege los datos son las reglas de supabase/schema.sql.
+export const SUPABASE_URL = 'https://mxiwvpqiaazxjzdtksmf.supabase.co'
+export const SUPABASE_KEY = 'sb_publishable_cxw4Dl-BfRzmkHAyB_f46w_8sLy0GN8'

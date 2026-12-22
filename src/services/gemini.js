@@ -1,14 +1,18 @@
+import { supabase } from './supabase'
+
 const MAX_SIDE = 1280
 
 /** Analiza una foto de comida. La clave de Gemini vive en el servidor (api/analyze.js). */
 export async function analyzeImageWithGemini(imageFile) {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) throw new Error('Entra con tu cuenta para analizar fotos.')
   const image = await toSmallJpeg(imageFile)
 
   let res
   try {
     res = await fetch('/api/analyze', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ image, mimeType: 'image/jpeg' }),
     })
   } catch {

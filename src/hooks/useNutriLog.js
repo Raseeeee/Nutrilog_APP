@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { mergeLogs } from '../utils/backup'
+import { queue, diffOps } from '../services/outbox'
 
 const STORAGE_KEY = 'nutrilog_v1'
 
@@ -18,16 +19,21 @@ function readDay(log, day) {
 /** @param {string} day  Día que se muestra y en el que se apunta ('AAAA-MM-DD') */
 export function useNutriLog(day) {
   const [log, setLog] = useState(loadLog)
+  const latest = useRef(log)
+
+  const replaceLog = useCallback((next) => {
+    latest.current = next
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    setLog(next)
+  }, [])
 
   const { entries, water } = readDay(log, day)
 
   const updateDay = useCallback((change) => {
-    setLog(prev => {
-      const updated = { ...prev, [day]: change(readDay(prev, day)) }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
-      return updated
-    })
-  }, [day])
+    const next = change(readDay(latest.current, day))
+    replaceLog({ ...latest.current, [day]: next })
+    return next
+  }, [day, replaceLog])
 
   const addFood = useCallback((food, qty, meal) => {
     const ratio = qty / 100
@@ -45,21 +51,25 @@ export function useNutriLog(day) {
       salt:    +((food.salt    || 0) * ratio).toFixed(2),
     }
     updateDay(d => ({ ...d, entries: [...d.entries, entry] }))
-  }, [updateDay])
+    queue({ [`e:${entry.id}`]: { day, data: entry } })
+  }, [updateDay, day])
 
   const removeFood = useCallback((id) => {
     updateDay(d => ({ ...d, entries: d.entries.filter(e => e.id !== id) }))
-  }, [updateDay])
+    queue({ [`e:${id}`]: { day, data: null } })
+  }, [updateDay, day])
 
   const addWater = useCallback((mlToAdd) => {
-    updateDay(d => ({ ...d, water: Math.max(0, d.water + mlToAdd) }))
-  }, [updateDay])
+    const { water } = updateDay(d => ({ ...d, water: Math.max(0, d.water + mlToAdd) }))
+    queue({ [`w:${day}`]: water })
+  }, [updateDay, day])
 
   // Añade los registros de una copia sin borrar los actuales
   function importLog(imported) {
-    const { log: merged, added } = mergeLogs(log, imported)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged))
-    setLog(merged)
+    const before = latest.current
+    const { log: merged, added } = mergeLogs(before, imported)
+    replaceLog(merged)
+    queue(diffOps(before, merged))
     return added
   }
 
@@ -75,5 +85,5 @@ export function useNutriLog(day) {
     { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, salt: 0 }
   )
 
-  return { entries, totals, water, addFood, removeFood, addWater, importLog, log }
+  return { entries, totals, water, addFood, removeFood, addWater, importLog, log, replaceLog, getLog: () => latest.current }
 }

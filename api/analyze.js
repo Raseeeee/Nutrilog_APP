@@ -1,5 +1,7 @@
 // Función de servidor (Vercel): es la única que conoce la clave de Gemini.
 // El navegador envía la foto aquí y nunca ve la clave.
+import { SUPABASE_URL, SUPABASE_KEY } from '../src/config.js'
+
 const MODEL = 'gemini-3.5-flash-lite'
 const MAX_BASE64 = 4_000_000
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -33,6 +35,21 @@ function callGemini(key, mimeType, image) {
   })
 }
 
+// Comprueba la sesión y gasta uno de los análisis diarios del usuario
+async function checkUser(request) {
+  const auth = request.headers.get('authorization') || ''
+  if (!/^Bearer \S+$/.test(auth)) return fail(401, 'Entra con tu cuenta para analizar fotos.')
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/consume_scan`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: auth, 'Content-Type': 'application/json' },
+    body: '{}',
+    signal: AbortSignal.timeout(8_000),
+  })
+  if (res.status === 401 || res.status === 403) return fail(401, 'Tu sesión ha caducado. Vuelve a entrar.')
+  if (!res.ok) { console.error('consume_scan', res.status); return fail(502, 'No se ha podido comprobar tu cuenta.') }
+  return (await res.json()) === true ? null : fail(429, 'Has llegado al límite de 50 fotos por hoy.')
+}
+
 export async function POST(request) {
   const key = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY
   if (!key) return fail(500, 'El escáner no está configurado.')
@@ -44,6 +61,9 @@ export async function POST(request) {
   if (image.length > MAX_BASE64) return fail(413, 'La foto pesa demasiado.')
 
   try {
+    const denied = await checkUser(request)
+    if (denied) return denied
+
     let res = await callGemini(key, mimeType, image)
     if (res.status === 503) {
       await new Promise(r => setTimeout(r, 1500))
