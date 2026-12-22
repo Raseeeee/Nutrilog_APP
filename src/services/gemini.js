@@ -7,11 +7,13 @@ Formato exacto requerido:
   "detected": true,
   "dish": "nombre del plato",
   "ingredients": ["ingrediente1"],
-  "estimatedPer100g": { "kcal": 0, "protein": 0, "carbs": 0, "fat": 0 },
+  "estimatedPer100g": { "kcal": 0, "protein": 0, "carbs": 0, "fat": 0, "fiber": 0, "salt": 0 },
   "portionGrams": 200,
   "confidence": "alta",
   "notes": ""
-}`;
+}
+Todos los valores de estimatedPer100g son números por cada 100 g de plato: kcal en kilocalorías y el resto en gramos.
+"fiber" es la fibra alimentaria y "salt" es la sal total (no el sodio), contando la que suele llevar ese plato ya cocinado. Estímalas siempre; usa 0 solo si el alimento de verdad no tiene.`;
 
 export async function analyzeImageWithGemini(imageFile) {
   if (!API_KEY) {
@@ -27,7 +29,8 @@ export async function analyzeImageWithGemini(imageFile) {
         { text: PROMPT },
         { inline_data: { mime_type: mimeType, data: base64 } }
       ]
-    }]
+    }],
+    generationConfig: { responseMimeType: 'application/json' }
   };
 
   // Usamos la ruta v1beta que es la que mejor funciona con Flash
@@ -46,7 +49,9 @@ export async function analyzeImageWithGemini(imageFile) {
   }
 
   const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  // Gemini puede partir la respuesta en varios trozos: hay que unirlos todos
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const text = parts.filter(p => !p.thought).map(p => p.text || '').join('');
   const clean = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
 
   try {

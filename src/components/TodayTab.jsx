@@ -24,7 +24,7 @@ export default function TodayTab({ entries, onRemove }) {
     return (
       <div className="text-center py-12 text-[#888780]">
         <div className="text-4xl mb-2">🥗</div>
-        <p className="text-sm">Todavía no has registrado nada hoy.</p>
+        <p className="text-sm">No hay nada registrado este día.</p>
         <p className="text-xs mt-1">Usa la pestaña Buscar para añadir alimentos.</p>
       </div>
     )

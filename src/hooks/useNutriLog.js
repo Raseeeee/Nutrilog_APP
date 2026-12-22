@@ -1,23 +1,33 @@
 import { useState, useCallback } from 'react'
+import { mergeLogs } from '../utils/backup'
 
 const STORAGE_KEY = 'nutrilog_v1'
-
-function getToday() {
-  return new Date().toISOString().split('T')[0]
-}
 
 function loadLog() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }
   catch { return {} }
 }
 
-export function useNutriLog() {
+// Los registros antiguos podían ser un array plano, sin agua
+function readDay(log, day) {
+  const data = log[day]
+  if (Array.isArray(data)) return { entries: data, water: 0 }
+  return { entries: data?.entries || [], water: data?.water || 0 }
+}
+
+/** @param {string} day  Día que se muestra y en el que se apunta ('AAAA-MM-DD') */
+export function useNutriLog(day) {
   const [log, setLog] = useState(loadLog)
 
-  const today        = getToday()
-  const todayData    = log[today] || { entries: [], water: 0 }
-  const todayEntries = todayData.entries || todayData // retrocompat si era array plano
-  const todayWater   = todayData.water || 0
+  const { entries, water } = readDay(log, day)
+
+  const updateDay = useCallback((change) => {
+    setLog(prev => {
+      const updated = { ...prev, [day]: change(readDay(prev, day)) }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
+      return updated
+    })
+  }, [day])
 
   const addFood = useCallback((food, qty, meal) => {
     const ratio = qty / 100
@@ -34,48 +44,26 @@ export function useNutriLog() {
       fiber:   +((food.fiber   || 0) * ratio).toFixed(1),
       salt:    +((food.salt    || 0) * ratio).toFixed(2),
     }
-    setLog(prev => {
-      const prevData    = prev[today] || { entries: [], water: 0 }
-      const prevEntries = prevData.entries || prevData
-      const updated = {
-        ...prev,
-        [today]: { entries: [...prevEntries, entry], water: prevData.water || 0 },
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
-      return updated
-    })
-  }, [today])
+    updateDay(d => ({ ...d, entries: [...d.entries, entry] }))
+  }, [updateDay])
 
   const removeFood = useCallback((id) => {
-    setLog(prev => {
-      const prevData    = prev[today] || { entries: [], water: 0 }
-      const prevEntries = prevData.entries || prevData
-      const updated = {
-        ...prev,
-        [today]: { entries: prevEntries.filter(e => e.id !== id), water: prevData.water || 0 },
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
-      return updated
-    })
-  }, [today])
+    updateDay(d => ({ ...d, entries: d.entries.filter(e => e.id !== id) }))
+  }, [updateDay])
 
   const addWater = useCallback((mlToAdd) => {
-    setLog(prev => {
-      const prevData    = prev[today] || { entries: [], water: 0 }
-      const prevEntries = prevData.entries || prevData
-      const updated = {
-        ...prev,
-        [today]: {
-          entries: prevEntries,
-          water: Math.max(0, (prevData.water || 0) + mlToAdd),
-        },
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
-      return updated
-    })
-  }, [today])
+    updateDay(d => ({ ...d, water: Math.max(0, d.water + mlToAdd) }))
+  }, [updateDay])
 
-  const totals = (Array.isArray(todayEntries) ? todayEntries : []).reduce(
+  // Añade los registros de una copia sin borrar los actuales
+  function importLog(imported) {
+    const { log: merged, added } = mergeLogs(log, imported)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged))
+    setLog(merged)
+    return added
+  }
+
+  const totals = entries.reduce(
     (acc, e) => ({
       kcal:    acc.kcal    + e.kcal,
       protein: acc.protein + e.protein,
@@ -87,13 +75,5 @@ export function useNutriLog() {
     { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, salt: 0 }
   )
 
-  return {
-    todayEntries: Array.isArray(todayEntries) ? todayEntries : [],
-    totals,
-    todayWater,
-    addFood,
-    removeFood,
-    addWater,
-    log,
-  }
+  return { entries, totals, water, addFood, removeFood, addWater, importLog, log }
 }

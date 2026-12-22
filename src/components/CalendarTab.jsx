@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { todayInSpain } from '../utils/dates'
 
 const MONTHS = [
   'Enero','Febrero','Marzo','Abril','Mayo','Junio',
@@ -31,6 +32,11 @@ function dayTotals(log, dateStr) {
     }),
     { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, salt: 0 }
   )
+}
+
+// 52340 → '52.340'
+function formatKcal(n) {
+  return Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' })
 }
 
 function pad(n) { return String(n).padStart(2, '0') }
@@ -154,13 +160,13 @@ function DayDetail({ dateStr, log, goals, onClose }) {
 
 // ─── CalendarTab principal ───────────────────────────────────────────────────
 export default function CalendarTab({ log, goals }) {
-  const now = new Date()
-  const [year,  setYear]  = useState(now.getFullYear())
-  const [month, setMonth] = useState(now.getMonth())
+  const today = todayInSpain()
+  const [thisYear, thisMonth] = [Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1]
+  const [year,  setYear]  = useState(thisYear)
+  const [month, setMonth] = useState(thisMonth)
   const [selectedDay, setSelectedDay] = useState(null)
 
   const g = goals || { kcal: 2000 }
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 
   // Días del mes
   const firstDay = new Date(year, month, 1)
@@ -221,7 +227,7 @@ export default function CalendarTab({ log, goals }) {
         </div>
         <button
           onClick={nextMonth}
-          disabled={year === now.getFullYear() && month === now.getMonth()}
+          disabled={year === thisYear && month === thisMonth}
           className="w-8 h-8 rounded-lg border border-[#E0DED6] bg-white flex items-center justify-center text-[#888780] hover:bg-[#EAF3DE] active:scale-95 transition-all disabled:opacity-30"
         >›</button>
       </div>
@@ -237,12 +243,12 @@ export default function CalendarTab({ log, goals }) {
             <div className="text-right">
               <div className="text-xs text-[#888780]">Media diaria</div>
               <div className="font-medium text-[#1C1C1A]">
-                {daysWithData.length ? Math.round(monthTotalKcal / daysWithData.length) : 0} kcal
+                {formatKcal(monthTotalKcal / daysWithData.length)} kcal
               </div>
             </div>
             <div className="text-right">
               <div className="text-xs text-[#888780]">Total mes</div>
-              <div className="font-medium text-[#1C1C1A]">{Math.round(monthTotalKcal / 1000)}k kcal</div>
+              <div className="font-medium text-[#1C1C1A]">{formatKcal(monthTotalKcal)} kcal</div>
             </div>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import BackupPanel from './BackupPanel'
 
 const GOALS = [
   { id: 'lose_fat',    emoji: '🔥', label: 'Perder grasa',         desc: 'Déficit moderado, alta proteína' },
@@ -8,7 +9,7 @@ const GOALS = [
   { id: 'recomp',     emoji: '🔄', label: 'Recomposición corporal', desc: 'Perder grasa y ganar músculo' },
 ]
 
-export default function ProfileSetup({ onSave, existing }) {
+export default function ProfileSetup({ onSave, existing, log, onImport, onCancel }) {
   const [step, setStep]   = useState(0)
   const [data, setData]   = useState(existing || {
     name: '', age: '', weight: '', height: '', gender: 'male', goal: 'maintain',
@@ -121,6 +122,9 @@ export default function ProfileSetup({ onSave, existing }) {
   return (
     <div className="min-h-screen bg-[#F7F5F0] flex items-start justify-center pt-12 px-5">
       <div className="w-full max-w-md">
+        {existing && (
+          <button onClick={onCancel} className="text-xs text-[#888780] hover:text-[#1C1C1A] mb-4">← Volver al diario</button>
+        )}
         {/* Progress */}
         <div className="flex gap-1.5 mb-8">
           {steps.map((_, i) => (
@@ -128,6 +132,7 @@ export default function ProfileSetup({ onSave, existing }) {
           ))}
         </div>
         {steps[step]}
+        {step === 0 && <BackupPanel log={log} profile={existing} onImport={onImport} />}
       </div>
     </div>
   )

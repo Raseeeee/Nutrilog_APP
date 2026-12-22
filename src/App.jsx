@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNutriLog } from './hooks/useNutriLog'
 import { useProfile } from './hooks/useProfile'
+import { useSelectedDay } from './hooks/useSelectedDay'
+import DayPicker from './components/DayPicker'
 import MacroSummary from './components/MacroSummary'
 import TodayTab from './components/TodayTab'
 import SearchTab from './components/SearchTab'
@@ -18,13 +20,23 @@ const TABS = [
 export default function App() {
   const [activeTab, setActiveTab]           = useState('today')
   const [editingProfile, setEditingProfile] = useState(false)
-  const { todayEntries, totals, todayWater, addFood, removeFood, addWater, log } = useNutriLog()
+  const { day, setDay, today, lateNight }   = useSelectedDay()
+  const { entries, totals, water, addFood, removeFood, addWater, importLog, log } = useNutriLog(day)
   const { profile, goals, saveProfile }     = useProfile()
+
+  function handleImport(backup) {
+    const added = importLog(backup.log)
+    if (!profile && backup.profile) saveProfile(backup.profile)
+    return added
+  }
 
   if (!profile || editingProfile) {
     return (
       <ProfileSetup
         existing={profile}
+        log={log}
+        onImport={handleImport}
+        onCancel={() => setEditingProfile(false)}
         onSave={data => { saveProfile(data); setEditingProfile(false) }}
       />
     )
@@ -69,10 +81,13 @@ export default function App() {
         </div>
 
         <div className="px-5 pt-4">
+          {activeTab !== 'calendar' && (
+            <DayPicker day={day} today={today} lateNight={lateNight} onChange={setDay} />
+          )}
           {activeTab === 'today' && (
             <>
-              <MacroSummary totals={totals} goals={goals} water={todayWater} onAddWater={addWater} />
-              <TodayTab entries={todayEntries} onRemove={removeFood} />
+              <MacroSummary totals={totals} goals={goals} water={water} onAddWater={addWater} />
+              <TodayTab entries={entries} onRemove={removeFood} />
             </>
           )}
           {activeTab === 'search'   && <SearchTab   onAdd={handleAdd} />}
