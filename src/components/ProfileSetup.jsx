@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AccountPanel from './AccountPanel'
 import BackupPanel from './BackupPanel'
+import HelpPanel from './HelpPanel'
 
 const GOALS = [
   { id: 'lose_fat',    emoji: '🔥', label: 'Perder grasa',         desc: 'Déficit moderado, alta proteína' },
@@ -135,6 +136,7 @@ export default function ProfileSetup({ onSave, existing, log, onImport, onCancel
         {steps[step]}
         {step === 0 && existing && <AccountPanel cloud={cloud} />}
         {step === 0 && <BackupPanel log={log} profile={existing} onImport={onImport} />}
+        {step === 0 && existing && <HelpPanel />}
       </div>
     </div>
   )

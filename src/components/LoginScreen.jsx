@@ -1,4 +1,5 @@
 import LoginForm from './LoginForm'
+import { mailTo } from './HelpPanel'
 
 export default function LoginScreen({ hasLocalData, onGuest }) {
   return (
@@ -25,6 +26,9 @@ export default function LoginScreen({ hasLocalData, onGuest }) {
           <p className="text-[11px] text-[#888780]">
             Sin cuenta, tus datos se quedan solo en este dispositivo y no podrás analizar fotos con IA.
           </p>
+          <a href={mailTo('No puedo entrar en NutriLog')} className="inline-block text-[11px] text-[#888780] underline mt-4 p-2">
+            ¿Problemas para entrar? Escríbenos
+          </a>
         </div>
       </div>
     </div>
