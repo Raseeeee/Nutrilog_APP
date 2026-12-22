@@ -7,7 +7,7 @@ export default function LoginScreen({ hasLocalData, onGuest }) {
       <div className="min-h-full flex flex-col px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+16px)]">
         <div className="flex-1 flex flex-col items-center justify-center text-center py-8">
           <img src="/icon.svg" alt="" width="96" height="96" className="rounded-[22px] mb-6" />
-          <h1 className="text-[36px] leading-none font-bold tracking-tight">NutriLog</h1>
+          <h1 className="text-[36px] leading-none font-bold tracking-tight">Kiloplato</h1>
           <p className="text-[18px] text-muted mt-3 max-w-[17rem]">Apunta lo que comes con una foto, un código o el buscador.</p>
         </div>
 
@@ -20,7 +20,7 @@ export default function LoginScreen({ hasLocalData, onGuest }) {
         <p className="text-[13px] text-muted text-center">Sin cuenta, tus datos se quedan solo en este dispositivo y no podrás analizar fotos con IA.</p>
         <p className="text-[13px] text-muted text-center mt-4">
           <a href="/privacidad.html" target="_blank" rel="noreferrer" className="underline p-2">Privacidad</a>·
-          <a href={mailTo('No puedo entrar en NutriLog')} className="underline p-2">¿Problemas para entrar?</a>
+          <a href={mailTo('No puedo entrar en Kiloplato')} className="underline p-2">¿Problemas para entrar?</a>
         </p>
       </div>
     </div>

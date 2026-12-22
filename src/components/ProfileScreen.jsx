@@ -41,7 +41,7 @@ export default function ProfileScreen({ active, topSignal, profile, goals, cloud
         )}
       </button>
       <p className="text-[13px] text-muted px-4 mb-7">
-        Es una estimación con la <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noreferrer" className="underline">fórmula de Mifflin-St Jeor</a> y actividad moderada. NutriLog no da consejo médico: consulta a un profesional antes de cambiar tu dieta, sobre todo si eres menor, estás embarazada o tienes alguna enfermedad.
+        Es una estimación con la <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noreferrer" className="underline">fórmula de Mifflin-St Jeor</a> y actividad moderada. Kiloplato no da consejo médico: consulta a un profesional antes de cambiar tu dieta, sobre todo si eres menor, estás embarazada o tienes alguna enfermedad.
       </p>
 
       <AccountPanel cloud={cloud} />

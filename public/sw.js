@@ -1,6 +1,6 @@
 // Permite abrir la app sin conexión. La página se pide siempre primero a internet,
 // para que una versión nueva se vea enseguida; los ficheros con huella no cambian nunca.
-const CACHE = 'nutrilog-v1'
+const CACHE = 'kiloplato-v1'
 const SHELL = ['/', '/icon.svg', '/manifest.webmanifest']
 
 self.addEventListener('install', event => {

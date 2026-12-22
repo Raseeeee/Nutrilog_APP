@@ -1,4 +1,4 @@
-# NutriLog 🥗
+# Kiloplato 🥗
 
 Diario de alimentación gratuito. Funciona sin cuenta; con cuenta, el diario se guarda en la nube.
 

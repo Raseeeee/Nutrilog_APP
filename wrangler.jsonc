@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
-  "name": "nutrilog",
+  "name": "kiloplato",
   "main": "worker/index.js",
   "compatibility_date": "2026-09-01",
   // Hace falta para leer GEMINI_API_KEY con process.env

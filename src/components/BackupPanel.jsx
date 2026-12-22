@@ -11,7 +11,7 @@ export default function BackupPanel({ log, profile, onImport }) {
     const url  = URL.createObjectURL(new Blob([createBackup(log, profile)], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
-    link.download = `nutrilog-copia-${todayInSpain()}.json`
+    link.download = `kiloplato-copia-${todayInSpain()}.json`
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 10000)
     setMessage({ text: 'Copia creada. Guárdala fuera de este móvil (Drive, correo…).' })
@@ -37,7 +37,7 @@ export default function BackupPanel({ log, profile, onImport }) {
         <button onClick={() => fileRef.current?.click()} className="row"><Icon name="import" className="text-brand" />Importar una copia</button>
       </div>
       <p role="status" className={`text-[13px] px-4 mb-7 ${message ? (message.error ? 'text-danger' : 'text-brandink') : 'text-muted'}`}>
-        {message?.text || (profile ? 'Importar añade lo que falte; no borra nada.' : '¿Ya usabas NutriLog? Recupera tu diario y tu perfil.')}
+        {message?.text || (profile ? 'Importar añade lo que falte; no borra nada.' : '¿Ya usabas Kiloplato? Recupera tu diario y tu perfil.')}
       </p>
       <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImport} />
     </>

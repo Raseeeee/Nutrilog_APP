@@ -47,7 +47,7 @@ export default function InstallHint({ asRow = false }) {
       ) : (
         <div className="flex items-center bg-brandsoft text-brandink rounded-2xl mb-3">
           <button onClick={install} className="flex-1 flex items-center gap-3 text-left text-[15px] font-medium pl-4 py-3 active:opacity-60">
-            <Icon name="phone" size={22} />Instala NutriLog en tu móvil
+            <Icon name="phone" size={22} />Instala Kiloplato en tu móvil
           </button>
           <button onClick={() => { localStorage.setItem(HIDE_KEY, '1'); setHidden(true) }} aria-label="Ocultar aviso" className="w-12 h-12 flex items-center justify-center active:opacity-60">
             <Icon name="close" size={16} stroke={2.4} />
@@ -55,7 +55,7 @@ export default function InstallHint({ asRow = false }) {
         </div>
       )}
       {help && (
-        <Sheet title="Instalar NutriLog" onClose={() => setHelp(false)}>
+        <Sheet title="Instalar Kiloplato" onClose={() => setHelp(false)}>
           <ol className="space-y-3 text-[16px] list-decimal pl-5 mb-5">
             {(isIos
               ? ['Abre esta página en Safari.', 'Toca el botón Compartir (el cuadrado con una flecha hacia arriba).', 'Elige «Añadir a pantalla de inicio» y confirma.']

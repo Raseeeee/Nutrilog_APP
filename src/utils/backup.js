@@ -1,6 +1,6 @@
 // Copia de seguridad en un archivo JSON: diario completo + perfil
 const MEALS = ['Desayuno', 'Almuerzo', 'Cena', 'Snacks']
-const INVALID = 'Este archivo no es una copia válida de NutriLog.'
+const INVALID = 'Este archivo no es una copia válida de Kiloplato.'
 
 const num = v => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0)
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -30,12 +30,12 @@ function cleanProfile(p) {
   }
 }
 
-/** Valida el contenido del archivo. Lanza un error si no es una copia de NutriLog. */
+/** Valida el contenido del archivo. Lanza un error si no es una copia de Kiloplato. */
 export function parseBackup(text) {
   let data
   try { data = JSON.parse(text) } catch { throw new Error(INVALID) }
   if (!isObject(data) || data.app !== 'nutrilog' || !isObject(data.log)) throw new Error(INVALID)
-  if (data.version !== 1) throw new Error('La copia es de una versión más nueva de NutriLog.')
+  if (data.version !== 1) throw new Error('La copia es de una versión más nueva de Kiloplato.')
 
   const log = {}
   for (const [day, value] of Object.entries(data.log)) {

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "NutriLog",
-  "short_name": "NutriLog",
+  "name": "Kiloplato",
+  "short_name": "Kiloplato",
   "description": "Apunta lo que comes con una foto, el código de barras o el buscador.",
   "lang": "es",
   "start_url": "/",

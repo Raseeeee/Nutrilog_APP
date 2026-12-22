@@ -12,7 +12,7 @@ import Sheet from './Sheet'
 // El lector pesa bastante: se descarga al usarlo. Si hay una versión nueva de la app, se recarga.
 const ScannerOffline = ({ onClose }) => (
   <Sheet title="Sin conexión" onClose={onClose}>
-    <p className="text-[16px] text-muted mb-4">El lector necesita internet para buscar el producto. Conéctate y vuelve a abrir NutriLog.</p>
+    <p className="text-[16px] text-muted mb-4">El lector necesita internet para buscar el producto. Conéctate y vuelve a abrir Kiloplato.</p>
   </Sheet>
 )
 const BarcodeScannerModal = lazy(() => import('./BarcodeScannerModal').catch(() => {
@@ -135,7 +135,7 @@ export default function ScanTab({ active, topSignal, meal, onAdd, cloud }) {
 
       {asking && (
         <Sheet title="¿Analizar tus fotos con IA?" onClose={() => setAsking(null)}>
-          <p className="text-[16px] mb-3">Para estimar las calorías, la foto se envía a <b>Google Gemini</b>, un servicio de inteligencia artificial de Google. No enviamos tu nombre ni tu correo, y NutriLog no guarda la foto.</p>
+          <p className="text-[16px] mb-3">Para estimar las calorías, la foto se envía a <b>Google Gemini</b>, un servicio de inteligencia artificial de Google. No enviamos tu nombre ni tu correo, y Kiloplato no guarda la foto.</p>
           <p className="text-[15px] text-muted mb-5">Procura que solo salga la comida. Puedes retirar el permiso en Perfil. <a href="/privacidad.html" target="_blank" rel="noreferrer" className="underline">Política de privacidad</a></p>
           <button onClick={() => { setAiConsent(true); setAsking(null); analyze(asking) }} className="btn-main mb-2">Permitir y analizar</button>
           <button onClick={() => setAsking(null)} className="btn-soft">Ahora no</button>

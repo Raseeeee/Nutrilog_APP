@@ -14,8 +14,8 @@ export default function HelpPanel() {
     <>
       <h2 className="section">Ayuda y opiniones</h2>
       <div className="card overflow-hidden divide-y divide-line mb-2">
-        <a href={mailTo('Opinión sobre NutriLog')} className="row"><Icon name="mail" className="text-brand" />Dar mi opinión</a>
-        <a href={mailTo('Problema con NutriLog', problemBody())} className="row"><Icon name="alert" className="text-brand" />Avisar de un fallo</a>
+        <a href={mailTo('Opinión sobre Kiloplato')} className="row"><Icon name="mail" className="text-brand" />Dar mi opinión</a>
+        <a href={mailTo('Problema con Kiloplato', problemBody())} className="row"><Icon name="alert" className="text-brand" />Avisar de un fallo</a>
       </div>
       <p className="text-[13px] text-muted px-4 mb-7">O escribe a <span className="selectable">{CONTACT_EMAIL}</span></p>
     </>
