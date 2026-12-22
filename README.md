@@ -25,8 +25,6 @@ npm run dev
 2. Crea una API key.
 3. Guárdala solo en Vercel → Settings → Environment Variables como `GEMINI_API_KEY`.
    Nunca con el prefijo `VITE_`: eso la publicaría en la web. La usa `api/analyze.js`.
-   VITE_GEMINI_API_KEY=AIza...
-   ```
 4. El plan gratuito incluye **15 peticiones/minuto** y **1M tokens/día** — más que suficiente para uso personal.
 
 ## Deploy en Vercel (gratis)
