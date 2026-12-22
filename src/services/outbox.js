@@ -5,11 +5,16 @@
  */
 const OUTBOX_KEY = 'nutrilog_outbox_v1'
 const OWNER_KEY  = 'nutrilog_owner_v1'
+const GUEST_KEY  = 'nutrilog_guest_v1'
 export const QUEUED_EVENT = 'nutrilog:queued'
 
 // Usuario al que pertenecen los datos de este dispositivo
 export const getOwner = () => localStorage.getItem(OWNER_KEY)
 export const setOwner = id => localStorage.setItem(OWNER_KEY, id)
+
+// Quien eligió "Continuar como invitado" en este dispositivo
+export const isGuest  = () => localStorage.getItem(GUEST_KEY) === '1'
+export const setGuest = on => (on ? localStorage.setItem(GUEST_KEY, '1') : localStorage.removeItem(GUEST_KEY))
 
 export function readOutbox() {
   try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '{}') }

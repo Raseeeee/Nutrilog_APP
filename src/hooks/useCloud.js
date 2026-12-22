@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../services/supabase'
 import { pull, syncOnce } from '../services/sync'
-import { QUEUED_EVENT, clearOwner, diffOps, getOwner, queue, readOutbox, setOwner } from '../services/outbox'
+import { QUEUED_EVENT, clearOwner, diffOps, getOwner, isGuest, queue, readOutbox, setGuest, setOwner } from '../services/outbox'
 import { mergeLogs } from '../utils/backup'
 
 /**
@@ -10,6 +10,8 @@ import { mergeLogs } from '../utils/backup'
  */
 export function useCloud({ getLog, replaceLog, getProfile, replaceProfile }) {
   const [user, setUser]     = useState(null)
+  const [ready, setReady]   = useState(false) // ya se sabe si hay sesión
+  const [guest, setGuestState] = useState(isGuest)
   const [status, setStatus] = useState('idle') // idle | syncing | ok | error | other-account
   const local   = useRef()
   local.current = { getLog, replaceLog, getProfile, replaceProfile }
@@ -18,7 +20,11 @@ export function useCloud({ getLog, replaceLog, getProfile, replaceProfile }) {
   const userId  = user?.id
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user || null))
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null)
+      setReady(true)
+      if (session) { setGuest(false); setGuestState(false) }
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
@@ -102,7 +108,14 @@ export function useCloud({ getLog, replaceLog, getProfile, replaceProfile }) {
     }
   }
 
-  return { user, status, sync, signOut }
+  function continueAsGuest() {
+    setGuest(true); setGuestState(true)
+  }
+
+  // Con datos de una cuenta se deja pasar aunque la sesión no se pueda renovar (sin conexión)
+  const allowed = Boolean(user || guest || getOwner())
+
+  return { user, status, ready, allowed, continueAsGuest, sync, signOut }
 }
 
 // Formato antiguo (array plano) → formato actual

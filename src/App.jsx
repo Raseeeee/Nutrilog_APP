@@ -8,6 +8,7 @@ import MacroSummary from './components/MacroSummary'
 import TodayTab from './components/TodayTab'
 import SearchTab from './components/SearchTab'
 import ScanTab from './components/ScanTab'
+import LoginScreen from './components/LoginScreen'
 import ProfileSetup from './components/ProfileSetup'
 import CalendarTab from './components/CalendarTab'
 
@@ -30,6 +31,20 @@ export default function App() {
     const added = importLog(backup.log)
     if (!profile && backup.profile) saveProfile(backup.profile)
     return added
+  }
+
+  // Una cuenta recién abierta en este dispositivo puede tener ya perfil en la nube
+  const loadingAccount = cloud.user && !profile && (cloud.status === 'idle' || cloud.status === 'syncing')
+  if (!cloud.ready || loadingAccount) {
+    return (
+      <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center text-sm text-[#888780]">
+        Cargando tu diario…
+      </div>
+    )
+  }
+
+  if (!cloud.allowed) {
+    return <LoginScreen hasLocalData={Object.keys(log).length > 0} onGuest={cloud.continueAsGuest} />
   }
 
   if (!profile || editingProfile) {

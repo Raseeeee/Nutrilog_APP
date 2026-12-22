@@ -133,7 +133,7 @@ export default function ProfileSetup({ onSave, existing, log, onImport, onCancel
           ))}
         </div>
         {steps[step]}
-        {step === 0 && <AccountPanel cloud={cloud} />}
+        {step === 0 && existing && <AccountPanel cloud={cloud} />}
         {step === 0 && <BackupPanel log={log} profile={existing} onImport={onImport} />}
       </div>
     </div>
