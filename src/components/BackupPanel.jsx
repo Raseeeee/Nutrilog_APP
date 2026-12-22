@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
 import { createBackup, parseBackup } from '../utils/backup'
 import { todayInSpain } from '../utils/dates'
-
-const BUTTON = 'flex-1 py-2.5 rounded-xl border border-[#E0DED6] bg-white text-sm text-[#1C1C1A] hover:border-[#639922] hover:bg-[#EAF3DE] transition-all'
+import Icon from './Icon'
 
 export default function BackupPanel({ log, profile, onImport }) {
   const fileRef = useRef()
@@ -31,21 +30,16 @@ export default function BackupPanel({ log, profile, onImport }) {
   }
 
   return (
-    <div className="mt-8 pt-5 border-t border-[#E0DED6]">
-      <h3 className="text-sm font-medium text-[#1C1C1A]">Copia de seguridad</h3>
-      <p className="text-xs text-[#888780] mt-0.5 mb-3">
-        {profile
-          ? 'Importar añade lo que falte; no borra nada ni cambia tu perfil.'
-          : '¿Ya usabas NutriLog? Importa tu copia para recuperar tu diario y tu perfil.'}
-      </p>
-      <div className="flex gap-2">
-        {profile && <button onClick={handleExport} className={BUTTON}>Exportar</button>}
-        <button onClick={() => fileRef.current?.click()} className={BUTTON}>Importar</button>
+    <>
+      <h2 className="section">Copia de seguridad</h2>
+      <div className="card overflow-hidden divide-y divide-line mb-2">
+        {profile && <button onClick={handleExport} className="row"><Icon name="export" className="text-brand" />Exportar mis datos</button>}
+        <button onClick={() => fileRef.current?.click()} className="row"><Icon name="import" className="text-brand" />Importar una copia</button>
       </div>
+      <p role="status" className={`text-[13px] px-4 mb-7 ${message ? (message.error ? 'text-danger' : 'text-brandink') : 'text-muted'}`}>
+        {message?.text || (profile ? 'Importar añade lo que falte; no borra nada.' : '¿Ya usabas NutriLog? Recupera tu diario y tu perfil.')}
+      </p>
       <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={handleImport} />
-      {message && (
-        <p role="status" className={`text-xs mt-2 ${message.error ? 'text-[#A32D2D]' : 'text-[#3B6D11]'}`}>{message.text}</p>
-      )}
-    </div>
+    </>
   )
 }

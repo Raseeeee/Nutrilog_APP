@@ -1,88 +1,27 @@
 import { useRef, useState } from 'react'
 import { searchBasics, searchFoods } from '../services/openFoodFacts'
+import AddFoodSheet from './AddFoodSheet'
+import Icon from './Icon'
+import Screen from './Screen'
 
-const MEALS = ['Desayuno', 'Almuerzo', 'Cena', 'Snacks']
+const IDEAS = ['Arroz', 'Pollo', 'Huevo', 'Yogur', 'Plátano', 'Pan integral', 'Atún', 'Leche']
 
-function ResultCard({ product, onAdd }) {
-  const [expanded, setExpanded] = useState(false)
-  const [qty, setQty] = useState(100)
-  const [meal, setMeal] = useState('Almuerzo')
-
-  return (
-    <div className="bg-white border border-[#E0DED6] rounded-xl px-3.5 py-2.5 mb-2">
-      <div className="flex justify-between items-start">
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium text-[#1C1C1A] truncate">{product.name}</div>
-          {(product.basic || product.brand) && (
-            <div className="text-xs text-[#888780]">{product.basic ? 'Alimento básico' : product.brand}</div>
-          )}
-          <div className="text-xs text-[#888780] mt-0.5">
-            {Math.round(product.kcal)} kcal/100g · P:{product.protein.toFixed(1)}g C:{product.carbs.toFixed(1)}g G:{product.fat.toFixed(1)}g
-          </div>
-          {product.doubtful && (
-            <div className="text-[11px] text-[#A15C00] mt-0.5">Datos dudosos: compáralos con la etiqueta</div>
-          )}
-        </div>
-        <button
-          onClick={() => setExpanded(e => !e)}
-          className="ml-2 shrink-0 bg-[#EAF3DE] text-[#3B6D11] text-xs font-medium px-3 py-1 rounded-lg hover:bg-[#C0DD97] transition-colors"
-        >
-          {expanded ? 'Cancelar' : 'Añadir'}
-        </button>
-      </div>
-
-      {expanded && (
-        <div className="mt-2.5 pt-2.5 border-t border-[#E0DED6] flex flex-wrap gap-2 items-center">
-          <div className="flex items-center gap-1.5">
-            <input
-              type="number"
-              min={1}
-              max={2000}
-              value={qty}
-              onChange={e => setQty(Number(e.target.value))}
-              className="w-16 border border-[#E0DED6] rounded-lg text-center text-sm py-1 px-2 bg-[#F7F5F0] text-[#1C1C1A]"
-            />
-            <span className="text-xs text-[#888780]">g</span>
-          </div>
-          <select
-            value={meal}
-            onChange={e => setMeal(e.target.value)}
-            className="border border-[#E0DED6] rounded-lg text-xs py-1 px-2 bg-[#F7F5F0] text-[#1C1C1A]"
-          >
-            {MEALS.map(m => <option key={m}>{m}</option>)}
-          </select>
-          <button
-            onClick={() => { onAdd(product, qty, meal); setExpanded(false) }}
-            className="bg-[#639922] text-white text-xs font-medium px-3 py-1 rounded-lg hover:bg-[#3B6D11] transition-colors"
-          >
-            + Confirmar
-          </button>
-          <span className="text-xs text-[#888780]">
-            ≈ {Math.round(product.kcal * qty / 100)} kcal
-          </span>
-        </div>
-      )}
-    </div>
-  )
-}
-
-export default function SearchTab({ onAdd }) {
-  const [query, setQuery] = useState('')
-  const [results, setResults] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
+export default function SearchTab({ active, topSignal, meal, onAdd }) {
+  const [query, setQuery]       = useState('')
+  const [results, setResults]   = useState([])
+  const [loading, setLoading]   = useState(false)
+  const [error, setError]       = useState(null)
   const [searched, setSearched] = useState(false)
+  const [chosen, setChosen]     = useState(null)
   const lastSearch = useRef(0)
+  const inputRef   = useRef()
 
-  async function handleSearch() {
-    const q = query.trim()
+  async function search(text) {
+    const q = text.trim()
     if (!q) return
     const id = ++lastSearch.current
     const basics = searchBasics(q)
-    setResults(basics)
-    setLoading(true)
-    setError(null)
-    setSearched(true)
+    setResults(basics); setLoading(true); setError(null); setSearched(true)
     try {
       const products = await searchFoods(q)
       if (id === lastSearch.current) setResults([...basics, ...products])
@@ -93,49 +32,96 @@ export default function SearchTab({ onAdd }) {
     }
   }
 
+  // Mientras se escribe salen los básicos, que están en la app; los productos se piden al buscar
+  function type(text) {
+    lastSearch.current++
+    setQuery(text); setLoading(false); setError(null); setSearched(false)
+    setResults(text.trim() ? searchBasics(text.trim()) : [])
+  }
+
+  function clear() {
+    lastSearch.current++
+    setQuery(''); setResults([]); setSearched(false); setError(null); setLoading(false)
+    inputRef.current?.focus()
+  }
+
   return (
-    <div>
-      <div className="flex gap-2 mb-3">
-        <input
-          type="text"
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && handleSearch()}
-          placeholder="Buscar alimento… (ej: arroz, yogur hacendado)"
-          className="flex-1 bg-white border border-[#E0DED6] rounded-xl px-3.5 py-2.5 text-sm text-[#1C1C1A] placeholder-[#888780] outline-none focus:border-[#639922]"
-        />
-        <button
-          onClick={handleSearch}
-          disabled={loading}
-          className="bg-[#639922] text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-[#3B6D11] disabled:opacity-50 transition-colors"
-        >
-          {loading ? '…' : 'Buscar'}
+    <Screen title="Buscar" active={active} topSignal={topSignal}>
+      <form onSubmit={e => { e.preventDefault(); inputRef.current?.blur(); search(query) }} className="relative mb-4">
+        <Icon name="search" size={20} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+        <input ref={inputRef} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" value={query}
+          onChange={e => type(e.target.value)} aria-label="Buscar alimento" placeholder="Alimento, producto o marca" className="field pl-11 pr-11" />
+        {query && (
+          <button type="button" onClick={clear} aria-label="Borrar búsqueda" className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-muted">
+            <Icon name="close" size={17} stroke={2.6} />
+          </button>
+        )}
+      </form>
+
+      {!searched && !query.trim() && (
+        <>
+          <h2 className="section">Prueba con</h2>
+          <div className="flex flex-wrap gap-2">
+            {IDEAS.map(idea => (
+              <button key={idea} onClick={() => { setQuery(idea); search(idea) }} className="h-10 px-4 rounded-full bg-card text-[15px] font-medium active:scale-95 transition">{idea}</button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {error && <p role="alert" className="text-[15px] text-danger bg-dangersoft rounded-2xl px-4 py-3 mb-3">{error}</p>}
+
+      {!searched && query.trim() && (
+        <button onClick={() => search(query)} className="card row mb-3">
+          <Icon name="search" size={20} className="text-brand" /><span className="flex-1 min-w-0 truncate">Buscar productos con «{query.trim()}»</span><Icon name="next" size={18} className="text-muted" />
         </button>
-      </div>
+      )}
 
-      <p className="text-[10px] text-[#888780] mb-3">
-        Datos de{' '}
-        <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer" className="underline">
-          OpenFoodFacts
-        </a>{' '}
-        (productos) y USDA FoodData Central (alimentos básicos)
-      </p>
-
-      {error && <p className="text-sm text-[#E24B4A] mb-3">{error}</p>}
-
-      {loading && <p className="text-sm text-[#888780] text-center py-3">Buscando productos…</p>}
-
-      {!loading && !error && searched && results.length === 0 && (
-        <div className="text-center py-8 text-[#888780]">
-          <div className="text-3xl mb-2">🔍</div>
-          <p className="text-sm">Sin resultados.</p>
-          <p className="text-xs mt-1">Prueba con menos palabras, por ejemplo «yogur» o «pan integral».</p>
+      {results.length > 0 && (
+        <div className="card overflow-hidden divide-y divide-line">
+          {results.map(food => (
+            <button key={food.id} onClick={() => setChosen(food)} className="row">
+              <span className="flex-1 min-w-0">
+                <span className="block text-[16px] font-medium truncate">{food.name}</span>
+                <span className="block text-[13px] text-muted truncate">
+                  {food.basic ? 'Alimento básico' : food.brand || 'Sin marca'}{food.doubtful && <span className="text-warn"> · Datos dudosos</span>}
+                </span>
+              </span>
+              <span className="text-right">
+                <span className="block text-[16px] font-semibold tabular-nums">{Math.round(food.kcal)}</span>
+                <span className="block text-[11px] text-muted">kcal/100 g</span>
+              </span>
+            </button>
+          ))}
         </div>
       )}
 
-      {results.map(product => (
-        <ResultCard key={product.id} product={product} onAdd={onAdd} />
-      ))}
-    </div>
+      {loading && (
+        <div className="card overflow-hidden divide-y divide-line mt-3" role="status" aria-label="Buscando productos">
+          {[0, 1, 2, 3].map(i => (
+            <div key={i} className="px-4 py-3.5 animate-pulse"><div className="h-4 w-2/3 rounded bg-fill mb-2" /><div className="h-3 w-1/3 rounded bg-fill" /></div>
+          ))}
+        </div>
+      )}
+
+      {!loading && !error && searched && results.length === 0 && (
+        <div className="text-center text-muted py-14">
+          <Icon name="search" size={40} className="mx-auto mb-3" />
+          <p className="text-[17px] font-semibold text-ink">Sin resultados</p>
+          <p className="text-[15px] mt-1">Prueba con menos palabras, por ejemplo «yogur».</p>
+        </div>
+      )}
+
+      {searched && (
+        <p className="text-[12px] text-muted text-center mt-4">
+          Datos de <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer" className="underline">OpenFoodFacts</a> y USDA FoodData Central
+        </p>
+      )}
+
+      {chosen && (
+        <AddFoodSheet food={chosen} meal={meal} onClose={() => setChosen(null)}
+          onAdd={(...args) => { setChosen(null); onAdd(...args) }} />
+      )}
+    </Screen>
   )
 }

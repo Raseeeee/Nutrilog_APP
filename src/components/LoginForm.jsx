@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase, linkFailed } from '../services/supabase'
 import { GOOGLE_CLIENT_ID } from '../config'
 import GoogleButton from './GoogleButton'
+import Icon from './Icon'
 
 function errorText(error) {
   if (error.status === 429) return 'Demasiados correos seguidos. Espera un rato y prueba otra vez.'
@@ -34,36 +35,23 @@ export default function LoginForm() {
   return (
     <div>
       {sent ? (
-        <div className="bg-[#EAF3DE] rounded-xl p-4 text-center">
-          <div className="text-2xl mb-1">📬</div>
-          <p className="text-sm font-medium text-[#1C1C1A]">Mira tu correo</p>
-          <p className="text-xs text-[#3B6D11] mt-1 break-words">
-            Hemos enviado un enlace a {email}. Ábrelo en este mismo navegador para entrar.
-          </p>
-          <button type="button" onClick={() => setSent(false)} className="text-xs text-[#888780] underline mt-3">Usar otro correo</button>
+        <div role="status" className="bg-brandsoft text-brandink rounded-3xl p-5 text-center">
+          <Icon name="mail" size={34} className="mx-auto mb-2" />
+          <p className="text-[18px] font-bold">Mira tu correo</p>
+          <p className="text-[15px] mt-1 break-words">Hemos enviado un enlace a {email}. Ábrelo en este mismo navegador para entrar.</p>
+          <button type="button" onClick={() => setSent(false)} className="min-h-[44px] text-[15px] font-semibold active:opacity-50">Usar otro correo</button>
         </div>
       ) : (
         <>
-          {GOOGLE_CLIENT_ID && (
-            <>
-              <GoogleButton onError={setError} />
-              <div className="flex items-center gap-3 my-4 text-xs text-[#888780]">
-                <span className="h-px flex-1 bg-[#E0DED6]" />o con tu correo<span className="h-px flex-1 bg-[#E0DED6]" />
-              </div>
-            </>
-          )}
-          <form onSubmit={sendEmail}>
-            <input type="email" required autoComplete="email" aria-label="Correo electrónico" placeholder="tu@correo.com"
-              value={email} onChange={e => setEmail(e.target.value)}
-              className="w-full border border-[#E0DED6] rounded-xl px-3.5 py-3 text-base text-[#1C1C1A] bg-white outline-none focus:border-[#639922]" />
-            <button disabled={busy}
-              className="w-full mt-2 bg-[#639922] text-white py-3 rounded-xl text-sm font-medium hover:bg-[#3B6D11] disabled:opacity-40 transition-all">
-              {busy ? 'Enviando…' : 'Continuar con el correo'}
-            </button>
+          {GOOGLE_CLIENT_ID && <div className="mb-3"><GoogleButton onError={setError} /></div>}
+          <form onSubmit={sendEmail} className="space-y-3">
+            <input type="email" required autoComplete="email" inputMode="email" aria-label="Correo electrónico" placeholder="tu@correo.com"
+              value={email} onChange={e => setEmail(e.target.value)} className="field" />
+            <button disabled={busy} className="btn-main">{busy ? 'Enviando…' : 'Continuar con el correo'}</button>
           </form>
         </>
       )}
-      {error && <p role="alert" className="text-xs text-[#A32D2D] mt-2 text-center">{error}</p>}
+      {error && <p role="alert" className="text-[14px] text-danger mt-3 text-center">{error}</p>}
     </div>
   )
 }

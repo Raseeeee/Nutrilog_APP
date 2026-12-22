@@ -2,12 +2,71 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  background-color: #F7F5F0;
-  -webkit-tap-highlight-color: transparent;
+:root {
+  color-scheme: light dark;
+  --bg: 245 245 241;      --card: 255 255 255;   --fill: 238 238 232;  --line: 226 225 218;
+  --ink: 26 27 24;        --muted: 104 105 97;
+  --brand: 70 122 20;     --onbrand: 255 255 255; --brandsoft: 230 241 215; --brandink: 49 94 12;
+  --danger: 196 43 43;    --dangersoft: 252 234 234;
+  --warn: 122 72 0;       --warnsoft: 252 239 214;
+  --protein: 40 112 184;  --carbs: 196 124 18;   --fat: 208 80 40;     --water: 34 126 206;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #D3D1C7; border-radius: 2px; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 15 16 14;         --card: 28 30 26;      --fill: 42 44 39;     --line: 50 52 46;
+    --ink: 242 242 237;     --muted: 162 163 153;
+    --brand: 132 192 66;    --onbrand: 14 24 4;    --brandsoft: 38 54 22; --brandink: 178 222 128;
+    --danger: 244 112 108;  --dangersoft: 62 28 27;
+    --warn: 246 196 110;    --warnsoft: 58 42 16;
+    --protein: 96 164 230;  --carbs: 230 168 70;   --fat: 238 124 86;    --water: 90 170 240;
+  }
+}
+
+/* La pantalla no se desplaza entera ni rebota: solo se mueve el contenido, como en una app */
+html, body, #root { height: 100%; }
+body {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+input, textarea, .selectable { -webkit-user-select: text; user-select: text; }
+input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; }
+:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
+
+.scroller { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.scroller::-webkit-scrollbar { display: none; }
+
+@layer components {
+  .card { @apply bg-card rounded-3xl; }
+  .btn { @apply flex items-center justify-center gap-2 w-full min-h-[50px] px-4 rounded-2xl text-[17px] font-semibold transition active:scale-[.98] active:opacity-80 disabled:opacity-40; }
+  .btn-main { @apply btn bg-brand text-onbrand; }
+  .btn-soft { @apply btn bg-fill text-ink; }
+  .btn-danger { @apply btn bg-dangersoft text-danger; }
+  .field { @apply w-full min-h-[50px] px-4 rounded-2xl bg-fill text-[17px] text-ink placeholder-muted outline-none focus:ring-2 focus:ring-brand; }
+  .section { @apply text-[13px] font-medium text-muted px-4 mb-2; }
+  .row { @apply flex items-center gap-3 w-full min-h-[52px] px-4 py-3 text-left text-[17px] active:bg-fill transition-colors; }
+}
+
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes push-in { from { transform: translateX(100%); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-16px) scale(.96); } }
+.sheet-in { animation: sheet-in .34s cubic-bezier(.32, .72, 0, 1); }
+.fade-in { animation: fade-in .2s ease-out; }
+.push-in { animation: push-in .32s cubic-bezier(.32, .72, 0, 1); }
+.toast-in { animation: toast-in .25s cubic-bezier(.32, .72, 0, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

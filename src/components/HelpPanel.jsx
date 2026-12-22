@@ -1,6 +1,5 @@
 import { CONTACT_EMAIL } from '../config'
-
-const BUTTON = 'flex-1 text-center py-2.5 rounded-xl border border-[#E0DED6] bg-white text-sm text-[#1C1C1A] hover:border-[#639922] hover:bg-[#EAF3DE] transition-all'
+import Icon from './Icon'
 
 export function mailTo(subject, body = '') {
   return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
@@ -12,16 +11,13 @@ const problemBody = () =>
 
 export default function HelpPanel() {
   return (
-    <div className="mt-8 pt-5 border-t border-[#E0DED6]">
-      <h3 className="text-sm font-medium text-[#1C1C1A]">Ayuda y opiniones</h3>
-      <p className="text-xs text-[#888780] mt-0.5 mb-3">
-        Cuéntanos qué te parece NutriLog o qué no funciona. También puedes escribir a{' '}
-        <span className="text-[#1C1C1A] select-all">{CONTACT_EMAIL}</span>.
-      </p>
-      <div className="flex gap-2">
-        <a href={mailTo('Opinión sobre NutriLog')} className={BUTTON}>Dar mi opinión</a>
-        <a href={mailTo('Problema con NutriLog', problemBody())} className={BUTTON}>Avisar de un fallo</a>
+    <>
+      <h2 className="section">Ayuda y opiniones</h2>
+      <div className="card overflow-hidden divide-y divide-line mb-2">
+        <a href={mailTo('Opinión sobre NutriLog')} className="row"><Icon name="mail" className="text-brand" />Dar mi opinión</a>
+        <a href={mailTo('Problema con NutriLog', problemBody())} className="row"><Icon name="alert" className="text-brand" />Avisar de un fallo</a>
       </div>
-    </div>
+      <p className="text-[13px] text-muted px-4 mb-7">O escribe a <span className="selectable">{CONTACT_EMAIL}</span></p>
+    </>
   )
 }

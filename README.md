@@ -10,7 +10,7 @@ Diario de alimentación gratuito. Funciona sin cuenta; con cuenta, el diario se 
 | Datos de alimentos | OpenFoodFacts (productos) y USDA FoodData Central (básicos) | Gratis |
 | Reconocimiento de imágenes | Google Gemini Flash | Gratis (15 rpm) |
 | Persistencia | LocalStorage + Supabase (con cuenta) | Gratis |
-| Hosting | Vercel Hobby | Gratis |
+| Hosting | Vercel Hobby (o Cloudflare Workers) | Gratis |
 
 ## Instalación local
 
@@ -42,6 +42,16 @@ npx vercel
 
 Vercel detecta Vite automáticamente. No necesitas configuración adicional.
 
+## Deploy en Cloudflare Workers
+
+`wrangler.jsonc` y `worker/index.js` ya están preparados. En Cloudflare → Workers & Pages → Create → importar el repo:
+
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy`
+- Después, en Settings → Variables and Secrets, añade `GEMINI_API_KEY` como *Secret*.
+
+Por último, añade la dirección nueva en Supabase → Authentication → URL Configuration.
+
 ## Supabase
 
 Las tablas y reglas de acceso están en `supabase/schema.sql`. La URL y la clave pública, en `src/config.js`.
@@ -49,24 +59,14 @@ Las tablas y reglas de acceso están en `supabase/schema.sql`. La URL y la clave
 ## Estructura del proyecto
 
 ```
-src/
-  hooks/
-    useNutriLog.js      ← persistencia en LocalStorage
-  services/
-    openFoodFacts.js    ← búsqueda de alimentos (gratis)
-    gemini.js           ← reconocimiento de imágenes (gratis)
-  components/
-    MacroSummary.jsx    ← resumen de kcal y macros
-    TodayTab.jsx        ← diario del día
-    SearchTab.jsx       ← búsqueda de alimentos
-    ScanTab.jsx         ← análisis de imágenes con IA
-  App.jsx               ← componente raíz
-  main.jsx              ← entrada
-  index.css             ← Tailwind
+api/analyze.js     ← análisis de fotos (servidor)
+worker/            ← la misma función para Cloudflare
+public/            ← iconos, instalación, uso sin conexión y privacidad
+src/App.jsx        ← pestañas y navegación
+src/components/    ← pantallas (*Screen, *Tab) y paneles (*Sheet)
+src/hooks/         ← diario, perfil, día elegido y sincronización
+src/services/      ← productos, códigos de barras, IA y nube
+src/index.css      ← colores (claro y oscuro) y estilos comunes
 ```
 
-## Personalización rápida
-
-- **Cambiar objetivo calórico**: edita `GOAL` en `MacroSummary.jsx` y `useNutriLog.js`.
-- **Añadir más comidas**: edita el array `MEALS` en `TodayTab.jsx` y `SearchTab.jsx`.
-- **Exportar datos**: `JSON.parse(localStorage.getItem('nutrilog_v1'))` desde la consola del navegador.
+Las comidas del día se cambian en `src/utils/meals.js`.

@@ -1,3 +1,4 @@
+import { setAiConsent } from '../services/consent'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../services/supabase'
 import { pull, syncOnce } from '../services/sync'
@@ -108,6 +109,21 @@ export function useCloud({ getLog, replaceLog, getProfile, replaceProfile }) {
     }
   }
 
+  function wipeDevice() {
+    clearOwner(); setGuest(false); setGuestState(false); setAiConsent(false)
+    local.current.replaceLog({}); local.current.replaceProfile(null)
+  }
+
+  // Borra la cuenta y todo lo guardado en la nube. No se puede deshacer.
+  async function deleteAccount() {
+    if (user) {
+      const { error } = await supabase.rpc('delete_account')
+      if (error) throw new Error('No se ha podido borrar la cuenta. Comprueba internet y prueba otra vez.')
+      await supabase.auth.signOut({ scope: 'local' })
+    }
+    wipeDevice()
+  }
+
   function continueAsGuest() {
     setGuest(true); setGuestState(true)
   }
@@ -115,7 +131,7 @@ export function useCloud({ getLog, replaceLog, getProfile, replaceProfile }) {
   // Con datos de una cuenta se deja pasar aunque la sesión no se pueda renovar (sin conexión)
   const allowed = Boolean(user || guest || getOwner())
 
-  return { user, status, ready, allowed, continueAsGuest, sync, signOut }
+  return { user, status, ready, allowed, continueAsGuest, sync, signOut, deleteAccount }
 }
 
 // Formato antiguo (array plano) → formato actual

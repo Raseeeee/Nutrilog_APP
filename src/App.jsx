@@ -1,31 +1,32 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNutriLog } from './hooks/useNutriLog'
 import { useProfile } from './hooks/useProfile'
 import { useSelectedDay } from './hooks/useSelectedDay'
 import { useCloud } from './hooks/useCloud'
-import DayPicker from './components/DayPicker'
-import MacroSummary from './components/MacroSummary'
-import TodayTab from './components/TodayTab'
-import SearchTab from './components/SearchTab'
-import ScanTab from './components/ScanTab'
-import LoginScreen from './components/LoginScreen'
-import ProfileSetup from './components/ProfileSetup'
 import CalendarTab from './components/CalendarTab'
+import DiaryScreen from './components/DiaryScreen'
+import Icon from './components/Icon'
+import LoginScreen from './components/LoginScreen'
+import ProfileScreen from './components/ProfileScreen'
+import ProfileSetup from './components/ProfileSetup'
+import ScanTab from './components/ScanTab'
+import SearchTab from './components/SearchTab'
+import TabBar from './components/TabBar'
 
-const TABS = [
-  { id: 'today',    label: 'Hoy'       },
-  { id: 'search',   label: 'Buscar'    },
-  { id: 'scan',     label: 'Escanear'  },
-  { id: 'calendar', label: '📅'        },
-]
+const Frame = ({ children }) => <div className="relative h-full max-w-md mx-auto overflow-hidden bg-bg">{children}</div>
 
 export default function App() {
-  const [activeTab, setActiveTab]           = useState('today')
+  const [tab, setTab]         = useState('today')
+  const [topSignal, setTop]   = useState(0)
+  const [meal, setMeal]       = useState(null) // comida elegida con el "+" del diario
+  const [toast, setToast]     = useState(null)
   const [editingProfile, setEditingProfile] = useState(false)
-  const { day, setDay, today, lateNight }   = useSelectedDay()
+  const { day, setDay, today, lateNight } = useSelectedDay()
   const { entries, totals, water, addFood, removeFood, addWater, importLog, log, getLog, replaceLog } = useNutriLog(day)
   const { profile, goals, saveProfile, getProfile, replaceProfile } = useProfile()
   const cloud = useCloud({ getLog, replaceLog, getProfile, replaceProfile })
+  const toastTimer = useRef()
+  useEffect(() => () => clearTimeout(toastTimer.current), [])
 
   function handleImport(backup) {
     const added = importLog(backup.log)
@@ -37,83 +38,65 @@ export default function App() {
   const loadingAccount = cloud.user && !profile && (cloud.status === 'idle' || cloud.status === 'syncing')
   if (!cloud.ready || loadingAccount) {
     return (
-      <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center text-sm text-[#888780]">
-        Cargando tu diario…
-      </div>
+      <Frame>
+        <div role="status" aria-label="Cargando tu diario" className="h-full flex items-center justify-center">
+          <img src="/icon.svg" alt="" width="96" height="96" className="rounded-[22px] animate-pulse" />
+        </div>
+      </Frame>
     )
   }
 
   if (!cloud.allowed) {
-    return <LoginScreen hasLocalData={Object.keys(log).length > 0} onGuest={cloud.continueAsGuest} />
+    return <Frame><LoginScreen hasLocalData={Object.keys(log).length > 0} onGuest={cloud.continueAsGuest} /></Frame>
   }
 
-  if (!profile || editingProfile) {
-    return (
-      <ProfileSetup
-        key={profile ? 'edit' : 'new'}
-        existing={profile}
-        cloud={cloud}
-        log={log}
-        onImport={handleImport}
-        onCancel={() => setEditingProfile(false)}
-        onSave={data => { saveProfile(data); setEditingProfile(false) }}
-      />
-    )
+  if (!profile) {
+    return <Frame><ProfileSetup log={log} onImport={handleImport} onSave={saveProfile} /></Frame>
   }
 
-  function handleAdd(product, qty, meal) {
-    addFood(product, qty, meal)
-    setActiveTab('today')
+  function selectTab(id) {
+    if (id === tab) setTop(n => n + 1)
+    setMeal(null)
+    setTab(id)
   }
+
+  function handleAdd(product, qty, chosenMeal) {
+    addFood(product, qty, chosenMeal)
+    navigator.vibrate?.(10)
+    setMeal(null)
+    setTab('today')
+    setToast(`Añadido a ${chosenMeal.toLowerCase()}`)
+    clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToast(null), 2200)
+  }
+
+  const common = id => ({ active: tab === id, topSignal: tab === id ? topSignal : 0 })
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0]">
-      <div className="max-w-md mx-auto pb-20">
-        <div className="sticky top-0 z-10 bg-[#F7F5F0] border-b border-[#E0DED6] px-5 pt-5 pb-0">
-          <div className="flex items-center justify-between mb-0.5">
-            <div className="flex items-baseline gap-2">
-              <h1 className="font-serif text-2xl font-normal text-[#1C1C1A] tracking-tight">
-                {profile.name ? `Hola, ${profile.name}` : 'NutriLog'}
-              </h1>
-              <span className="text-[10px] bg-[#EAF3DE] text-[#3B6D11] px-2 py-0.5 rounded-full font-medium">
-                100% gratis
-              </span>
-            </div>
-            <button onClick={() => setEditingProfile(true)}
-              className="text-[#888780] hover:text-[#1C1C1A] text-lg transition-colors" title="Editar perfil">
-              ⚙️
-            </button>
-          </div>
-          <p className="text-xs text-[#888780] mb-3">
-            Obj: {goals?.kcal} kcal · {goals?.protein}g prot · {goals?.carbs}g carbs · {goals?.fat}g grasa
-          </p>
-          <div className="flex gap-0 bg-[#E0DED6] rounded-xl p-1">
-            {TABS.map(tab => (
-              <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-all ${
-                  activeTab === tab.id ? 'bg-white text-[#1C1C1A] shadow-sm' : 'text-[#888780]'
-                }`}>
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+    <Frame>
+      <main>
+        <DiaryScreen {...common('today')} day={day} setDay={setDay} today={today} lateNight={lateNight} log={log}
+          entries={entries} totals={totals} goals={goals} water={water} onAddWater={addWater} onRemove={removeFood}
+          onAddTo={m => { setMeal(m); setTab('search') }} />
+        <SearchTab {...common('search')} meal={meal} onAdd={handleAdd} />
+        <ScanTab {...common('scan')} meal={meal} onAdd={handleAdd} cloud={cloud} />
+        <CalendarTab {...common('calendar')} log={log} goals={goals} onOpenDay={d => { setDay(d); setTab('today') }} />
+        <ProfileScreen {...common('profile')} profile={profile} goals={goals} cloud={cloud} log={log}
+          onImport={handleImport} onEdit={() => setEditingProfile(true)} />
+      </main>
+      <TabBar active={tab} onSelect={selectTab} />
 
-        <div className="px-5 pt-4">
-          {activeTab !== 'calendar' && (
-            <DayPicker day={day} today={today} lateNight={lateNight} onChange={setDay} />
-          )}
-          {activeTab === 'today' && (
-            <>
-              <MacroSummary totals={totals} goals={goals} water={water} onAddWater={addWater} />
-              <TodayTab entries={entries} onRemove={removeFood} />
-            </>
-          )}
-          {activeTab === 'search'   && <SearchTab   onAdd={handleAdd} />}
-          {activeTab === 'scan'     && <ScanTab     onAdd={handleAdd} cloud={cloud} />}
-          {activeTab === 'calendar' && <CalendarTab log={log} goals={goals} />}
+      {editingProfile && (
+        <ProfileSetup existing={profile} log={log} onCancel={() => setEditingProfile(false)}
+          onSave={data => { saveProfile(data); setEditingProfile(false) }} />
+      )}
+      {toast && (
+        <div className="absolute inset-x-0 top-[calc(env(safe-area-inset-top)+10px)] z-30 flex justify-center pointer-events-none">
+          <div role="status" className="toast-in flex items-center gap-2 bg-ink text-bg rounded-full pl-3 pr-4 h-11 text-[15px] font-semibold shadow-lg">
+            <Icon name="check" size={20} stroke={2.8} />{toast}
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </Frame>
   )
 }
