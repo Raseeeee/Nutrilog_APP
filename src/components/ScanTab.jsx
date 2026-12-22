@@ -118,7 +118,6 @@ export default function ScanTab({ onAdd }) {
 
   const cameraRef  = useRef()
   const galleryRef = useRef()
-  const hasApiKey  = !!import.meta.env.VITE_GEMINI_API_KEY
 
   function reset() {
     setPreview(null); setResult(null); setError(null); setLoading(false)
@@ -130,7 +129,7 @@ export default function ScanTab({ onAdd }) {
     e.target.value = ''
     setPreview(URL.createObjectURL(file))
     setResult(null); setError(null); setLoading(true)
-    setLoadingMsg('Analizando plato con Gemini 2.5 Flash…')
+    setLoadingMsg('Analizando plato con IA…')
     try {
       const data = await analyzeImageWithGemini(file)
       if (data.detected) setResult({ ...data, source: 'photo' })
@@ -191,16 +190,6 @@ export default function ScanTab({ onAdd }) {
       )}
 
       <div>
-        {!hasApiKey && (
-          <div className="bg-[#FAEEDA] border border-[#FAC775] rounded-xl p-3.5 mb-4 text-sm text-[#633806]">
-            <strong className="font-medium">API key no configurada.</strong>
-            <p className="mt-1 text-xs">
-              Añádela en Vercel → Settings → Environment Variables como{' '}
-              <code className="bg-[#F7E8C8] px-1 rounded">VITE_GEMINI_API_KEY</code>.
-            </p>
-          </div>
-        )}
-
         {preview && (
           <div className="relative mb-3">
             <img src={preview} alt="Vista previa"

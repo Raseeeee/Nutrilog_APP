@@ -1,71 +1,44 @@
-const GEMINI_MODEL = 'gemini-2.5-flash';
-const API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
+const MAX_SIDE = 1280
 
-const PROMPT = `Analiza esta imagen de comida y responde SOLO con un JSON válido, sin markdown ni explicaciones adicionales.
-Formato exacto requerido:
-{
-  "detected": true,
-  "dish": "nombre del plato",
-  "ingredients": ["ingrediente1"],
-  "estimatedPer100g": { "kcal": 0, "protein": 0, "carbs": 0, "fat": 0, "fiber": 0, "salt": 0 },
-  "portionGrams": 200,
-  "confidence": "alta",
-  "notes": ""
-}
-Todos los valores de estimatedPer100g son números por cada 100 g de plato: kcal en kilocalorías y el resto en gramos.
-"fiber" es la fibra alimentaria y "salt" es la sal total (no el sodio), contando la que suele llevar ese plato ya cocinado. Estímalas siempre; usa 0 solo si el alimento de verdad no tiene.`;
-
+/** Analiza una foto de comida. La clave de Gemini vive en el servidor (api/analyze.js). */
 export async function analyzeImageWithGemini(imageFile) {
-  if (!API_KEY) {
-    throw new Error('Falta la API KEY en las variables de entorno de Vercel');
-  }
+  const image = await toSmallJpeg(imageFile)
 
-  const base64 = await fileToBase64(imageFile);
-  const mimeType = imageFile.type || 'image/jpeg';
-
-  const body = {
-    contents: [{
-      parts: [
-        { text: PROMPT },
-        { inline_data: { mime_type: mimeType, data: base64 } }
-      ]
-    }],
-    generationConfig: { responseMimeType: 'application/json' }
-  };
-
-  // Usamos la ruta v1beta que es la que mejor funciona con Flash
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${API_KEY}`,
-    {
+  let res
+  try {
+    res = await fetch('/api/analyze', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }
-  );
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error?.message || `Error HTTP ${res.status}`);
-  }
-
-  const data = await res.json();
-  // Gemini puede partir la respuesta en varios trozos: hay que unirlos todos
-  const parts = data?.candidates?.[0]?.content?.parts || [];
-  const text = parts.filter(p => !p.thought).map(p => p.text || '').join('');
-  const clean = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-
-  try {
-    return JSON.parse(clean);
+      body: JSON.stringify({ image, mimeType: 'image/jpeg' }),
+    })
   } catch {
-    throw new Error('Error al leer la respuesta de la IA');
+    throw new Error('Sin conexión. Comprueba internet y prueba otra vez.')
   }
+
+  const data = await res.json().catch(() => null)
+  if (!res.ok || !data) throw new Error(data?.error || 'No se pudo analizar la foto. Prueba otra vez.')
+  return data
 }
 
-function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.split(',')[1]);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
+// Reduce la foto antes de enviarla: las del móvil superan el límite del servidor
+async function toSmallJpeg(file) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const scale  = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width  = Math.max(1, Math.round(img.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
+  } catch {
+    throw new Error('No se pudo leer esa imagen. Prueba con otra foto.')
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
