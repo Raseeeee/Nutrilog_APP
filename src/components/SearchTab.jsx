@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { searchFoods } from '../services/openFoodFacts'
+import { useRef, useState } from 'react'
+import { searchBasics, searchFoods } from '../services/openFoodFacts'
 
 const MEALS = ['Desayuno', 'Almuerzo', 'Cena', 'Snacks']
 
@@ -13,12 +13,15 @@ function ResultCard({ product, onAdd }) {
       <div className="flex justify-between items-start">
         <div className="min-w-0 flex-1">
           <div className="text-sm font-medium text-[#1C1C1A] truncate">{product.name}</div>
-          {product.brand && (
-            <div className="text-xs text-[#888780]">{product.brand}</div>
+          {(product.basic || product.brand) && (
+            <div className="text-xs text-[#888780]">{product.basic ? 'Alimento básico' : product.brand}</div>
           )}
           <div className="text-xs text-[#888780] mt-0.5">
             {Math.round(product.kcal)} kcal/100g · P:{product.protein.toFixed(1)}g C:{product.carbs.toFixed(1)}g G:{product.fat.toFixed(1)}g
           </div>
+          {product.doubtful && (
+            <div className="text-[11px] text-[#A15C00] mt-0.5">Datos dudosos: compáralos con la etiqueta</div>
+          )}
         </div>
         <button
           onClick={() => setExpanded(e => !e)}
@@ -69,20 +72,24 @@ export default function SearchTab({ onAdd }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [searched, setSearched] = useState(false)
+  const lastSearch = useRef(0)
 
   async function handleSearch() {
     const q = query.trim()
     if (!q) return
+    const id = ++lastSearch.current
+    const basics = searchBasics(q)
+    setResults(basics)
     setLoading(true)
     setError(null)
     setSearched(true)
     try {
-      const data = await searchFoods(q, 10)
-      setResults(data)
+      const products = await searchFoods(q)
+      if (id === lastSearch.current) setResults([...basics, ...products])
     } catch (e) {
-      setError('Error al buscar. Comprueba tu conexión a internet.')
+      if (id === lastSearch.current) setError(e.message)
     } finally {
-      setLoading(false)
+      if (id === lastSearch.current) setLoading(false)
     }
   }
 
@@ -94,7 +101,7 @@ export default function SearchTab({ onAdd }) {
           value={query}
           onChange={e => setQuery(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && handleSearch()}
-          placeholder="Buscar alimento… (ej: avena, pollo)"
+          placeholder="Buscar alimento… (ej: arroz, yogur hacendado)"
           className="flex-1 bg-white border border-[#E0DED6] rounded-xl px-3.5 py-2.5 text-sm text-[#1C1C1A] placeholder-[#888780] outline-none focus:border-[#639922]"
         />
         <button
@@ -111,18 +118,18 @@ export default function SearchTab({ onAdd }) {
         <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer" className="underline">
           OpenFoodFacts
         </a>{' '}
-        — base de datos libre de alimentos colaborativa
+        (productos) y USDA FoodData Central (alimentos básicos)
       </p>
 
       {error && <p className="text-sm text-[#E24B4A] mb-3">{error}</p>}
 
-      {loading && <p className="text-sm text-[#888780] text-center py-6">Buscando…</p>}
+      {loading && <p className="text-sm text-[#888780] text-center py-3">Buscando productos…</p>}
 
-      {!loading && searched && results.length === 0 && (
+      {!loading && !error && searched && results.length === 0 && (
         <div className="text-center py-8 text-[#888780]">
           <div className="text-3xl mb-2">🔍</div>
           <p className="text-sm">Sin resultados.</p>
-          <p className="text-xs mt-1">Prueba en inglés o usa términos más genéricos.</p>
+          <p className="text-xs mt-1">Prueba con menos palabras, por ejemplo «yogur» o «pan integral».</p>
         </div>
       )}
 

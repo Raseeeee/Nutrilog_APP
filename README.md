@@ -7,7 +7,7 @@ Diario de alimentación gratuito. Funciona sin cuenta; con cuenta, el diario se 
 | Pieza | Solución | Coste |
 |---|---|---|
 | Frontend | React + Vite + Tailwind CSS | Gratis |
-| Datos de alimentos | OpenFoodFacts API | Gratis (open source) |
+| Datos de alimentos | OpenFoodFacts (productos) y USDA FoodData Central (básicos) | Gratis |
 | Reconocimiento de imágenes | Google Gemini Flash | Gratis (15 rpm) |
 | Persistencia | LocalStorage + Supabase (con cuenta) | Gratis |
 | Hosting | Vercel Hobby | Gratis |

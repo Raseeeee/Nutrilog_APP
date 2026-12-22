@@ -1,58 +1,75 @@
 import { useEffect, useRef, useState } from 'react'
-import { createBarcodeReader, normalizeBarcode } from '../services/barcodeScanner'
+import { createBarcodeReader, CAMERA } from '../services/barcodeScanner'
+import { normalizeBarcode } from '../utils/barcode'
 
 export default function BarcodeScannerModal({ onDetected, onClose }) {
   const videoRef   = useRef()
-  const readerRef  = useRef()
   const controlRef = useRef()
+  const doneRef    = useRef(false)
+  const onDetectedRef = useRef(onDetected)
+  onDetectedRef.current = onDetected
   const [status, setStatus]   = useState('Apuntando al código de barras…')
   const [detected, setDetected] = useState(false)
+  const [torch, setTorch]     = useState(null) // null: el móvil no permite controlar la linterna
+  const [typed, setTyped]     = useState('')
 
   useEffect(() => {
     let cancelled = false
-    readerRef.current = createBarcodeReader()
+    let lastCode = null
+    doneRef.current = false
 
     async function start() {
       try {
-        // Preferir cámara trasera
-        const devices = await readerRef.current.constructor.listVideoInputDevices()
-        const rear = devices.find(d =>
-          /back|rear|environment/i.test(d.label)
-        ) || devices[devices.length - 1]
-
-        const deviceId = rear?.deviceId
-
-        controlRef.current = await readerRef.current.decodeFromVideoDevice(
-          deviceId,
-          videoRef.current,
-          (result, err) => {
-            if (cancelled) return
-            if (result) {
-              const code = normalizeBarcode(result.getText())
-              setDetected(true)
-              setStatus(`✅ Código detectado: ${code}`)
-              // Vibrar si disponible
-              if (navigator.vibrate) navigator.vibrate(100)
-              setTimeout(() => {
-                if (!cancelled) onDetected(code)
-              }, 600)
-            }
-          }
-        )
-      } catch (e) {
-        if (!cancelled) {
-          setStatus('❌ No se pudo acceder a la cámara. Comprueba los permisos.')
-        }
+        const controls = await createBarcodeReader().decodeFromConstraints(CAMERA, videoRef.current, (result) => {
+          if (cancelled || doneRef.current || !result) return
+          const code = normalizeBarcode(result.getText())
+          if (!code) return
+          // Dos lecturas iguales seguidas, para no aceptar una cifra mal leída
+          if (code !== lastCode) { lastCode = code; return }
+          doneRef.current = true
+          setDetected(true)
+          setStatus(`✅ Código detectado: ${code}`)
+          if (navigator.vibrate) navigator.vibrate(100)
+          setTimeout(() => { if (!cancelled) onDetectedRef.current(code) }, 400)
+        })
+        // Si se cerró mientras arrancaba, no dejar la cámara encendida
+        if (cancelled) { controls.stop(); return }
+        controlRef.current = controls
+        if (controls.switchTorch) setTorch(false)
+      } catch {
+        if (!cancelled) setStatus('❌ No se pudo abrir la cámara. Revisa los permisos o escribe el número abajo.')
       }
     }
 
-    start()
+    // Con espera: si el visor se cierra al instante, la cámara no llega a abrirse
+    const timer = setTimeout(start, 0)
 
     return () => {
       cancelled = true
+      clearTimeout(timer)
       try { controlRef.current?.stop() } catch {}
     }
-  }, [onDetected])
+  }, [])
+
+  async function toggleTorch() {
+    try {
+      await controlRef.current.switchTorch(!torch)
+      setTorch(!torch)
+    } catch {
+      setTorch(null)
+    }
+  }
+
+  function submitTyped(e) {
+    e.preventDefault()
+    const code = normalizeBarcode(typed)
+    if (!code) {
+      setStatus('Ese número no es correcto. Copia todas las cifras que hay bajo las barras.')
+      return
+    }
+    doneRef.current = true
+    onDetected(code)
+  }
 
   return (
     <div className="fixed inset-0 z-50 bg-black flex flex-col">
@@ -126,8 +143,19 @@ export default function BarcodeScannerModal({ onDetected, onClose }) {
       <div className="bg-black px-4 py-4 pb-safe text-center">
         <p className="text-white/80 text-sm">{status}</p>
         <p className="text-white/40 text-xs mt-1">
-          Mantén el código de barras centrado y bien iluminado
+          A un palmo, sin sombras y con todas las barras dentro del marco
         </p>
+        {torch !== null && (
+          <button onClick={toggleTorch} className="mt-3 border border-white/30 text-white text-sm rounded-xl px-4 py-2">
+            {torch ? 'Apagar linterna' : '🔦 Encender linterna'}
+          </button>
+        )}
+        <form onSubmit={submitTyped} className="flex gap-2 mt-3 max-w-sm mx-auto">
+          <input value={typed} onChange={e => setTyped(e.target.value)} inputMode="numeric" autoComplete="off"
+            aria-label="Número del código de barras" placeholder="O escribe el número"
+            className="flex-1 min-w-0 bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-base text-white placeholder-white/40 outline-none focus:border-[#639922]" />
+          <button className="bg-[#639922] text-white text-sm font-medium rounded-xl px-4">Buscar</button>
+        </form>
       </div>
 
       <style>{`

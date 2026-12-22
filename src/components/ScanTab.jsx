@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { analyzeImageWithGemini } from '../services/gemini'
 import { getProductByBarcode } from '../services/openFoodFacts'
+import { isStoreCode } from '../utils/barcode'
 import AccountPanel from './AccountPanel'
 import BarcodeScannerModal from './BarcodeScannerModal'
 
@@ -36,7 +37,7 @@ function ResultCard({ result, onAdd }) {
           {result.brand && <div className="text-xs text-[#888780]">{result.brand}</div>}
           <div className="text-xs text-[#888780] mt-0.5">
             {result.source === 'barcode'
-              ? '📦 Código de barras · datos exactos'
+              ? '📦 Código de barras · datos de OpenFoodFacts'
               : `📷 IA · Confianza: ${result.confidence}`}
           </div>
         </div>
@@ -144,12 +145,21 @@ export default function ScanTab({ onAdd, cloud }) {
 
   async function handleBarcodeDetected(code) {
     setShowScanner(false)
-    setResult(null); setError(null); setLoading(true)
+    setResult(null); setError(null)
+    if (isStoreCode(code)) {
+      setError('Ese código es propio de la tienda (productos al peso, como carne, fruta o queso) y no dice qué alimento es. Búscalo por nombre en "Buscar".')
+      return
+    }
+    setLoading(true)
     setLoadingMsg(`Código ${code} · Buscando en OpenFoodFacts…`)
     try {
       const product = await getProductByBarcode(code)
       if (!product) {
-        setError(`Código ${code} no encontrado en OpenFoodFacts. El producto puede no estar en la base de datos. Prueba a buscarlo por nombre en "Buscar".`)
+        setError(`Código ${code} no encontrado en OpenFoodFacts. Prueba a buscarlo por nombre en "Buscar".`)
+        return
+      }
+      if (!product.hasNutrition) {
+        setError(`"${product.name}" está en la base de datos, pero sin su información nutricional. Búscalo por nombre o hazle una foto.`)
         return
       }
       setResult({
@@ -158,7 +168,10 @@ export default function ScanTab({ onAdd, cloud }) {
         source: 'barcode',
         confidence: 'alta',
         portionGrams: 100,
-        notes: product.quantity ? `Envase: ${product.quantity}` : '',
+        notes: [
+          product.quantity && `Envase: ${product.quantity}`,
+          product.doubtful && '⚠️ Faltan datos o no cuadran: compáralos con la etiqueta.',
+        ].filter(Boolean).join(' · '),
         estimatedPer100g: {
           kcal:    product.kcal,
           protein: product.protein,
